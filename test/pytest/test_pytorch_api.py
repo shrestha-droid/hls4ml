@@ -1956,3 +1956,20 @@ def test_rnn_negative_cell_state_index_rejected():
     with pytest.raises(NotImplementedError, match='cell state'):
         config = config_from_pytorch_model(model, (None, 5, 4))
         convert_from_pytorch_model(model, hls_config=config, backend='Vivado')
+
+
+def test_upsample1d_tuple_scale_factor(test_case_id):
+    model = nn.Sequential(nn.Upsample(scale_factor=(2.0,))).eval()
+    X_input = np.arange(1, 13, dtype=np.float32).reshape(1, 3, 4) / 4
+    pytorch_prediction = model(torch.from_numpy(X_input)).detach().numpy()
+
+    config = config_from_pytorch_model(
+        model, (3, 4), default_precision='ap_fixed<32,16>', backend='Vitis', channels_last_conversion='full'
+    )
+    hls_model = convert_from_pytorch_model(
+        model, hls_config=config, output_dir=str(test_root_path / test_case_id), backend='Vitis'
+    )
+    hls_model.compile()
+
+    hls_prediction = np.reshape(hls_model.predict(X_input), pytorch_prediction.shape)
+    np.testing.assert_allclose(hls_prediction, pytorch_prediction, rtol=0, atol=1e-2)

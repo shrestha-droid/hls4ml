@@ -180,6 +180,8 @@ def handle_upsample(operation, layer_name, input_names, input_shapes, node, clas
         layer['in_height'] = 1
         layer['in_width'], layer['n_chan'] = input_shape
 
+        if isinstance(scale_factor, (tuple, list)):
+            scale_factor = scale_factor[0]
         if isinstance(target_size, (tuple, list)):
             target_size = target_size[0]
 
