@@ -214,7 +214,7 @@ def parse_pytorch_model(config, verbose=True):
     n_inputs = 0
 
     # check for constant nodes
-    merge_layers = ['add', 'mul', 'sub', 'fmin', 'fmax']
+    merge_layers = ['add', 'mul', 'multiply', 'sub', 'subtract', 'fmin', 'minimum', 'fmax', 'maximum']
     i = 0  # count number of consts and use it in the name
     for node in traced_model.nodes:
         if node.name.split('_')[0] in merge_layers:

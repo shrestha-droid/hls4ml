@@ -1956,3 +1956,30 @@ def test_rnn_negative_cell_state_index_rejected():
     with pytest.raises(NotImplementedError, match='cell state'):
         config = config_from_pytorch_model(model, (None, 5, 4))
         convert_from_pytorch_model(model, hls_config=config, backend='Vivado')
+
+
+@pytest.mark.parametrize(
+    'op_fn',
+    [
+        lambda x: torch.multiply(x, 2.5),
+        lambda x: torch.subtract(x, 1.25),
+    ],
+    ids=['multiply_scalar', 'subtract_scalar'],
+)
+def test_merge_scalar_aliases(test_case_id, op_fn):
+    class ScalarMergeModel(nn.Module):
+        def forward(self, x):
+            return op_fn(x)
+
+    model = ScalarMergeModel().eval()
+    X_input = np.arange(-4, 4, dtype=np.float32).reshape(2, 4) / 2
+    pytorch_prediction = model(torch.from_numpy(X_input)).detach().numpy()
+
+    config = config_from_pytorch_model(model, (4,), default_precision='ap_fixed<32,16>', backend='Vitis')
+    hls_model = convert_from_pytorch_model(
+        model, hls_config=config, output_dir=str(test_root_path / test_case_id), backend='Vitis'
+    )
+    hls_model.compile()
+
+    hls_prediction = np.reshape(hls_model.predict(X_input), pytorch_prediction.shape)
+    np.testing.assert_allclose(hls_prediction, pytorch_prediction, rtol=0, atol=1e-2)
